@@ -8,7 +8,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/Liquid4All/3p-mlx-swift-lm",
-            revision: "5625f85e493e3f5a75589ee98d3d831ef478b506"
+            revision: "e701719e8e92e664a3288687329a07b69160cc1a"
         ),
         .package(url: "https://github.com/huggingface/swift-transformers", exact: "1.4.0"),
         .package(url: "https://github.com/huggingface/swift-huggingface", exact: "1.0.2"),
