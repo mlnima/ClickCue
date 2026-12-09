@@ -11,4 +11,5 @@ if [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then
   sh scripts/build-mlx.sh release
 fi
 cargo build --locked --release --bin clickcue
+target/release/clickcue --input-watchdog < /dev/null
 sh scripts/package.sh
