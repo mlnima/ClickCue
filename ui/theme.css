@@ -1,0 +1,264 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #07100f;
+  --rail: #0b1715;
+  --card: #0f1d1b;
+  --raised: #152725;
+  --well: #091513;
+  --line: rgb(184 233 226 / 22%);
+  --subtle: rgb(184 233 226 / 12%);
+  --text: #edf8f7;
+  --muted: #8ba8a4;
+  --accent: #55e6c3;
+  --accent-bg: rgb(85 230 195 / 12%);
+  --accent-text: #06110f;
+  --stop: #ff7f83;
+  --tone: #112922;
+  --track: #34504b;
+
+  font-family: "Segoe UI Variable Text", "Avenir Next", Cantarell, system-ui, sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --bg: #f3f5f4;
+    --rail: #e9eeeb;
+    --card: #fff;
+    --raised: #edf2ef;
+    --well: #f7f9f8;
+    --line: #bdc9c3;
+    --subtle: #d7dfdb;
+    --text: #14251f;
+    --muted: #4a6056;
+    --accent: #14674e;
+    --accent-bg: #d6eae1;
+    --accent-text: #fff;
+    --stop: #8a3833;
+    --tone: #ddece4;
+    --track: #93bea9;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background:
+      radial-gradient(circle at 8% 4%, rgb(52 184 153 / 13%), transparent 29rem), var(--bg);
+  }
+
+  .card,
+  .task-composer {
+    box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(24px, 3.2vw, 37px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+h2 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+}
+
+p,
+small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+small {
+  font-size: 12px;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  padding: 0 7px;
+  margin-bottom: 42px;
+}
+
+.brand img {
+  border-radius: 9px;
+}
+
+aside {
+  background: var(--rail);
+  border-right: 1px solid var(--subtle);
+}
+
+#notice {
+  border-left: 3px solid var(--accent);
+  background: var(--raised);
+  padding: 10px 13px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
+#status {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid var(--subtle);
+  padding-top: 12px;
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+
+#status::before {
+  content: "";
+  border: 1px solid var(--muted);
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+#status.running::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--subtle);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.interval {
+  background: var(--tone);
+  border: 1px solid var(--track);
+  border-radius: 13px;
+  padding: 18px 22px 0;
+  overflow: hidden;
+}
+
+.interval h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.interval .icon {
+  color: var(--accent);
+}
+
+.digits input {
+  font:
+    530 clamp(23px, 3vw, 36px) / 1.2 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: -0.06em;
+  padding-inline: 8px;
+  background: var(--well);
+}
+
+.timing-track {
+  margin: 15px -22px 0;
+  height: 8px;
+  opacity: 0.8;
+  background: repeating-linear-gradient(90deg, var(--track) 0 1px, transparent 1px var(--period));
+}
+
+.tabs {
+  display: flex;
+  overflow: auto;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--subtle);
+}
+
+.tabs button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.tabs .selected {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.model {
+  display: grid;
+  gap: 8px;
+  padding-block: 10px 16px;
+  border-bottom: 1px solid var(--subtle);
+}
+
+details {
+  border-top: 1px solid var(--subtle);
+  padding: 10px 0;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 560;
+}
+
+details > :not(summary) {
+  margin-top: 10px;
+}
+
+.step {
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--accent);
+  padding-inline: 6px;
+}
+
+pre {
+  margin: 8px 0;
+  background: var(--well);
+  padding: 12px;
+  border-radius: 7px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  max-height: 220px;
+  overflow: auto;
+}

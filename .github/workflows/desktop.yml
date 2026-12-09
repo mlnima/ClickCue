@@ -1,0 +1,64 @@
+name: Desktop
+on:
+  push:
+    branches: [main, codex/production-release]
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Desktop build
+        type: choice
+        options: [all, windows-latest, ubuntu-24.04, macos-26]
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}-${{ inputs.platform || 'all' }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.platform && inputs.platform != 'all' && format('["{0}"]', inputs.platform) || '["windows-latest","ubuntu-24.04","macos-26"]') }}
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_BUILD_JOBS: 2
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'macOS'
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.5.app
+          echo "MACOSX_DEPLOYMENT_TARGET=14.0" >> "$GITHUB_ENV"
+          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy,rustfmt
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=1 update -qq
+          sudo apt-get install -y cmake libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            libxtst-dev libxkbcommon-x11-dev libpipewire-0.3-dev libgbm-dev \
+            libegl1-mesa-dev libxcb-randr0-dev libclang-dev
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run size
+      - run: cargo fmt --all -- --check
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/release.ps1
+      - if: runner.os != 'Windows'
+        run: sh scripts/release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClickCue-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            target/packages/ClickCue-windows-x64.exe
+            target/packages/ClickCue-linux-x86_64
+            target/packages/ClickCue-macos-arm64.zip
+          if-no-files-found: error

@@ -1,0 +1,265 @@
+.agent-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: none;
+  padding-block: 20px 16px;
+}
+
+.agent-page header {
+  position: static;
+  margin-bottom: 4px;
+  background: transparent;
+}
+
+.agent-page #status {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  max-height: 3em;
+  overflow: auto;
+}
+
+.agent-page #workspace {
+  order: 1;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.agent-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+
+.chat-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding-block: 4px;
+}
+
+.chat-heading button,
+.task-composer .quiet {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 6px 8px 0;
+  scrollbar-gutter: stable;
+}
+
+.chat-empty {
+  height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.chat-empty .icon {
+  width: 30px;
+  height: 30px;
+  color: var(--accent);
+}
+
+.user-message {
+  width: fit-content;
+  max-width: 86%;
+  margin: 0 0 14px auto;
+  padding: 9px 14px;
+  background: var(--accent-bg);
+  border-radius: 12px 12px 3px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.decision {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 22px;
+  padding: 9px 6px;
+  overflow-wrap: anywhere;
+}
+
+.decision summary {
+  line-height: 1.45;
+}
+
+.decision summary::marker {
+  color: var(--muted);
+}
+
+.decision[open] {
+  background: var(--card);
+}
+
+.model-question {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--line);
+}
+
+.model-question p {
+  margin: 0 0 5px;
+  white-space: pre-wrap;
+}
+
+.model-question ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.model-question li {
+  padding-block: 2px;
+}
+
+.model-question li small,
+.model-question li strong {
+  margin-inline: 6px;
+}
+
+.selected-answer {
+  color: var(--accent);
+}
+
+.task-progress {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.task-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 65%;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.composer-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.composer-options .composer-option {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 13px;
+  border-color: transparent;
+}
+
+.composer-option .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.composer-option[aria-expanded="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.area-controls,
+.option-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.area-controls {
+  width: 100%;
+}
+
+.composer-panels .field {
+  flex: 1 1 150px;
+  gap: 2px;
+}
+
+.option-fields .check {
+  align-self: end;
+  min-height: 30px;
+  font-size: 13px;
+}
+
+.task-composer select {
+  width: 100%;
+  min-height: 30px;
+  padding-block: 3px;
+}
+
+.task-composer textarea {
+  flex: none;
+  height: calc(6em + 32px);
+  min-height: 4em;
+  max-height: 48vh;
+  resize: vertical;
+}
+
+.task-composer .actions {
+  justify-content: space-between;
+}
+
+.task-composer .dictation {
+  min-width: 40px;
+  min-height: 36px;
+  justify-content: center;
+}
+
+.agent-chat button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (height <= 550px) {
+  .agent-page {
+    padding-block: 8px;
+  }
+
+  .agent-page #status {
+    margin-bottom: 4px;
+  }
+
+  .task-composer {
+    gap: 4px;
+    padding: 7px;
+  }
+
+  .task-composer textarea {
+    height: 88px;
+  }
+}

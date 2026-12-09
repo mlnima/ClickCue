@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ClickCue</title>
+    <link rel="icon" href="mark.png" />
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="controls.css" />
+    <link rel="stylesheet" href="layout.css" />
+    <link rel="stylesheet" href="agent.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside id="sidebar">
+        <div class="brand"><img src="mark.png" width="32" height="32" alt="" />ClickCue</div>
+        <nav id="tools" aria-label="Tools"></nav>
+        <div id="sidebar-bottom">
+          <div id="safety"></div>
+          <nav id="preferences" aria-label="Preferences"></nav>
+        </div>
+        <div
+          id="sidebar-resize"
+          role="separator"
+          aria-label="Sidebar width"
+          aria-orientation="vertical"
+          aria-controls="sidebar"
+          tabindex="0"
+        ></div>
+      </aside>
+      <main>
+        <header>
+          <h1 id="title">Auto clicker</h1>
+        </header>
+        <div id="notice" role="status" hidden></div>
+        <div id="workspace"></div>
+        <footer id="status" aria-live="polite"></footer>
+      </main>
+    </div>
+    <dialog id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Preparing model</h2>
+      <p id="file"></p>
+      <progress id="progress" max="100"></progress>
+      <div class="actions">
+        <strong id="percent"></strong><button id="cancel" type="button">Cancel</button>
+      </div>
+    </dialog>
+  </body>
+</html>
