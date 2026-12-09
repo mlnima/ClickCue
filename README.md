@@ -8,11 +8,11 @@ application and chooses mouse and keyboard actions from the available controls.
 
 Download the application for your platform from [GitHub Releases](https://github.com/mlnima/ClickCue/releases/latest).
 
-| Platform | Download | Requirements |
-| --- | --- | --- |
-| Windows x64 | [ClickCue.exe](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-windows-x64.exe) | Windows 10/11 and Microsoft Edge WebView2 Runtime |
-| Linux x64 | [ClickCue executable](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-linux-x86_64) | Ubuntu 24.04 or compatible distribution, X11, WebKitGTK 4.1 |
-| macOS Apple silicon | [ClickCue.app ZIP](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-macos-arm64.zip) | macOS 14 or newer |
+| Platform            | Download                                                                                                 | Requirements                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Windows x64         | [ClickCue.exe](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-windows-x64.exe)     | Windows 10/11 and Microsoft Edge WebView2 Runtime           |
+| Linux x64           | [ClickCue executable](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-linux-x86_64) | Ubuntu 24.04 or compatible distribution, X11, WebKitGTK 4.1 |
+| macOS Apple silicon | [ClickCue.app ZIP](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-macos-arm64.zip) | macOS 14 or newer                                           |
 
 The downloads contain the runnable application, not the development workspace. Models are
 downloaded separately when needed. Rust, Node.js, and Python are not required to run ClickCue.
@@ -20,6 +20,7 @@ downloaded separately when needed. Rust, Node.js, and Python are not required to
 **Windows:** download and open the `.exe`. If WebView2 is missing, install Microsoft's
 [Evergreen WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 The executable includes its C/C++ runtime and does not require adjacent runtime DLLs.
+The current Windows download is not digitally signed.
 
 **Linux:** install the runtime libraries, make the downloaded file executable, and launch it:
 
@@ -41,14 +42,14 @@ approval in **System Settings → Privacy & Security** after the first launch at
 
 ## Tools and shortcuts
 
-| Tool | Default shortcut | What it does |
-| --- | --- | --- |
-| Auto clicker | F6 | Repeat single, double, or triple clicks at the cursor or a chosen position. |
-| Key presser | F7 | Repeat a key or physical scan code with configurable timing and hold duration. |
-| Decision agent | F8 | Run the task in the current prompt against the selected target. |
-| Record input | F9 | Record mouse and keyboard input outside ClickCue. Press again to finish. |
-| Replay input | F10 | Replay the saved input sequence. |
-| **Stop all** | **F11** | Cancel the active operation and release held controls. |
+| Tool           | Default shortcut | What it does                                                                   |
+| -------------- | ---------------- | ------------------------------------------------------------------------------ |
+| Auto clicker   | F6               | Repeat single, double, or triple clicks at the cursor or a chosen position.    |
+| Key presser    | F7               | Repeat a key or physical scan code with configurable timing and hold duration. |
+| Decision agent | F8               | Run the task in the current prompt against the selected target.                |
+| Record input   | F9               | Record mouse and keyboard input outside ClickCue. Press again to finish.       |
+| Replay input   | F10              | Replay the saved input sequence.                                               |
+| **Stop all**   | **F11**          | Cancel the active operation and release held controls.                         |
 
 **Stop all** is also available in the sidebar above Settings. Change shortcuts under
 **Settings → Keybindings**. A registered emergency shortcut is required before input jobs
@@ -100,11 +101,11 @@ configured profile; isolated mode uses a temporary profile.
 Settings, saved prompts, recordings, downloaded models, and managed runtimes are stored
 outside the application directory:
 
-| Platform | Data directory |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\.ClickCue` |
-| macOS | `~/Library/Application Support/.ClickCue` |
-| Linux | `$XDG_DATA_HOME/.ClickCue`, normally `~/.local/share/.ClickCue` |
+| Platform | Data directory                                                  |
+| -------- | --------------------------------------------------------------- |
+| Windows  | `%LOCALAPPDATA%\.ClickCue`                                      |
+| macOS    | `~/Library/Application Support/.ClickCue`                       |
+| Linux    | `$XDG_DATA_HOME/.ClickCue`, normally `~/.local/share/.ClickCue` |
 
 Settings are stored in `settings.json`. A previously configured custom model directory
 continues to be respected. Application downloads contain no personal settings, profiles,
