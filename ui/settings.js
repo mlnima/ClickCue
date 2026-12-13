@@ -1,6 +1,8 @@
 import { modelSettings } from "./model-settings.js";
 import { promptSettings } from "./prompt-settings.js";
 import { layoutSettings } from "./layout-settings.js";
+import { overlaySettings } from "./overlay-settings.js";
+import { workflowSettings } from "./workflow-settings.js";
 import { set, textField, numField } from "./settings-fields.js";
 import {
   actions,
@@ -24,7 +26,12 @@ let redraw;
 const apply = async () => {
   const next = structuredClone(draft);
   await persist(next);
-  ctx.settings = { ...next, prompts: ctx.settings.prompts, layout: ctx.settings.layout };
+  ctx.settings = {
+    ...next,
+    prompts: ctx.settings.prompts,
+    layout: ctx.settings.layout,
+    overlay: ctx.settings.overlay,
+  };
   note("Settings saved.");
 };
 const keys = () => {
@@ -32,6 +39,7 @@ const keys = () => {
     click: "Auto clicker",
     key: "Key presser",
     agent: "Decision agent",
+    workflow: "Workflow (optional)",
     record: "Record input",
     replay: "Replay input",
     stop: "Emergency stop",
@@ -142,6 +150,8 @@ const mcp = async () => {
 };
 const renderers = {
   Layout: layoutSettings,
+  Overlay: overlaySettings,
+  Workflows: () => workflowSettings(draft),
   Models: () => modelSettings(draft, redraw, apply),
   Keybindings: keys,
   Browser: browser,
@@ -167,7 +177,7 @@ export const settings = async () => {
   );
   redraw = async () => {
     const section = tab;
-    applyBar.hidden = ["Prompts", "Layout"].includes(section);
+    applyBar.hidden = ["Prompts", "Layout", "Overlay"].includes(section);
     tabs.replaceChildren(
       ...Object.keys(renderers).map((name) => {
         const b = button(

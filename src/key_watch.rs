@@ -5,6 +5,7 @@ use crate::{
     model::Model,
     model_choice::{answer, ask, question},
     operations::Op,
+    sensitivity::{Sensitivity, Threshold},
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
@@ -25,11 +26,9 @@ const REGIONS: [&str; 10] = [
 const COLORS: [&str; 7] = ["White", "Green", "Red", "Blue", "Yellow", "Black", "Other"];
 const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const DIGITS: &str = "0123456789";
-const CUE_CONFIDENCE: f64 = 0.6;
-const KEY_CONFIDENCE: f64 = 0.2;
-const KEY_MARGIN: f64 = 0.07;
 
 pub struct KeyWatch {
+    sensitivity: Sensitivity,
     pub grid: Grid,
     condition: Value,
     key: Value,
@@ -64,6 +63,7 @@ impl KeyWatch {
         model: &mut Model,
         task: &str,
         image: Option<&str>,
+        sensitivity: &Sensitivity,
         token: &Cancel,
     ) -> Result<Option<Self>> {
         let intent = choices(
@@ -176,6 +176,7 @@ impl KeyWatch {
                 .chain(keys.chars().map(|key| key.to_string())),
         );
         Ok(Some(Self {
+            sensitivity: sensitivity.clone(),
             grid,
             condition,
             key,
@@ -216,7 +217,8 @@ impl KeyWatch {
     fn decide(&mut self, responses: &Map<String, Value>) -> Result<Decision> {
         let (stage, stage_p) = result(responses, "gate", &self.condition)?;
         let (key_id, key_p) = result(responses, "readKey", &self.key)?;
-        if stage == "a0" && stage_p >= CUE_CONFIDENCE {
+        let cue_confidence = self.sensitivity.value(Threshold::CueConfidence);
+        if stage == "a0" && stage_p >= cue_confidence {
             self.can_repeat = true;
         }
         let other_key_p = responses["readKey"]["probabilities"]
@@ -227,9 +229,10 @@ impl KeyWatch {
             .filter_map(|(_, p)| p.as_f64())
             .reduce(f64::max)
             .unwrap_or(1.0);
-        let clear_key =
-            key_id != "a0" && key_p >= KEY_CONFIDENCE && key_p - other_key_p >= KEY_MARGIN;
-        let active = stage == "a1" && stage_p >= CUE_CONFIDENCE;
+        let clear_key = key_id != "a0"
+            && key_p >= self.sensitivity.value(Threshold::KeyConfidence)
+            && key_p - other_key_p >= self.sensitivity.value(Threshold::KeyMargin);
+        let active = stage == "a1" && stage_p >= cue_confidence;
         if !active && !clear_key {
             self.empty_frames = self.empty_frames.saturating_add(1);
             if self.empty_frames >= 2 {

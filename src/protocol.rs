@@ -2,7 +2,7 @@ use crate::{agent_session::Session, operations::Op, state::Shared};
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
-fn schema(props: Value, required: &[&str]) -> Value {
+pub(super) fn schema(props: Value, required: &[&str]) -> Value {
     json!({"type":"object","properties":props,"required":required,"additionalProperties":false})
 }
 fn operation() -> Value {
@@ -40,7 +40,7 @@ fn operation() -> Value {
     json!({"oneOf":choices})
 }
 fn tools() -> Value {
-    let items = [
+    let mut items = vec![
         (
             "clickcue_observe",
             "Observe the task area selected in ClickCue. Returns a screenshot and metadata.",
@@ -61,8 +61,25 @@ fn tools() -> Value {
         ),
         (
             "clickcue_status",
-            "Read active job, completed decisions and any collected results.",
+            "Read job status, decisions, activity, workflow matches, timings and events.",
             schema(json!({"after":{"type":"integer","minimum":0}}), &[]),
+        ),
+        (
+            "clickcue_decision_details",
+            "Read the decision trace or request model questions by run and step number.",
+            schema(
+                json!({"run":{"type":"integer","minimum":0},
+                "step":{"type":"integer","minimum":1},"after":{"type":"integer","minimum":0}}),
+                &[],
+            ),
+        ),
+        (
+            "clickcue_run_tool",
+            "Start a configured tool. Global input requires All displays. Replay uses saved scope.",
+            schema(
+                json!({"tool":{"enum":["click","key","replay","decisionReplay"]}}),
+                &["tool"],
+            ),
         ),
         (
             "clickcue_stop",
@@ -70,10 +87,28 @@ fn tools() -> Value {
             schema(json!({}), &[]),
         ),
     ];
+    items.extend(crate::workflow_protocol::tools());
     json!({"tools":items.into_iter().map(|(n,d,s)|json!({"name":n,"description":d,
         "inputSchema":s})).collect::<Vec<_>>()})
 }
 fn call(state: &Shared, name: &str, a: &Value) -> Result<Value> {
+    if name.starts_with("clickcue_workflow_") {
+        return crate::workflow_protocol::call(state, name, a);
+    }
+    if name == "clickcue_decision_details" {
+        let trace = state.trace.lock();
+        return Ok(content(if a.get("step").is_some() {
+            ensure!(a["run"].is_u64(), "Supply the run ID");
+            trace.questions(a)
+        } else {
+            trace.chat(a)
+        }));
+    }
+    if name == "clickcue_run_tool" {
+        let tool = a["tool"].as_str().context("Choose a tool")?;
+        state.start_remote_tool(tool)?;
+        return Ok(content(json!({"started":tool})));
+    }
     let control =
         (name != "clickcue_stop" && name != "clickcue_status").then(|| state.control.lock());
     if control.is_some() {
@@ -89,7 +124,13 @@ fn call(state: &Shared, name: &str, a: &Value) -> Result<Value> {
         "clickcue_status" => {
             let after = a["after"].as_u64().unwrap_or(0);
             let decisions = json!(state.trace.lock().after(after));
-            json!({"status":state.jobs.status.lock().clone(),"decisions":decisions})
+            let status = state.jobs.status.lock().clone();
+            let activity = state.jobs.activity.lock().recent();
+            let ready = state
+                .bindings_ready
+                .load(std::sync::atomic::Ordering::SeqCst);
+            json!({"status":status,"decisions":decisions,"target":s.scope,
+                "shortcutsReady":ready,"activity":activity,"workflow":*state.workflow.lock()})
         }
         "clickcue_stop" => {
             state.stop();
@@ -103,7 +144,7 @@ fn call(state: &Shared, name: &str, a: &Value) -> Result<Value> {
             );
             ensure!(s.scope.is_some(), "Select a task area in ClickCue");
             state.work("agent", move |state, t| {
-                crate::agent::run(state, s, prompt, t)
+                crate::agent::run(state, s, prompt, Default::default(), t)
             })?;
             json!({"started":true})
         }
@@ -117,10 +158,12 @@ fn call(state: &Shared, name: &str, a: &Value) -> Result<Value> {
                     if remote.is_none() {
                         *remote = Some(Session::open(state, &s, &token)?);
                     }
-                    let obs = remote.as_mut().unwrap().observe_manual(&token)?;
+                    state.remote_view.lock().take();
+                    let mut obs = remote.as_mut().unwrap().observe_manual(&token)?;
                     token.check()?;
                     let out = json!({"content":[{"type":"text","text":obs.data.to_string()},
                         {"type":"image","data":obs.image,"mimeType":"image/jpeg"}]});
+                    obs.image = String::new();
                     token.dispatch(|| {
                         *state.remote_view.lock() = Some(obs);
                         Ok(())
@@ -143,9 +186,17 @@ fn call(state: &Shared, name: &str, a: &Value) -> Result<Value> {
                             "Browser controls changed. Observe again"
                         );
                     }
-                    Ok(content(session.act(&op, &view, &token)?))
+                    let result = session.act(&op, &view, &token)?;
+                    state
+                        .jobs
+                        .record_action(&crate::activity::operation_label(&op));
+                    Ok(content(result))
                 }
             })();
+            if result.is_err() || token.check().is_err() {
+                state.remote.lock().take();
+                state.remote_view.lock().take();
+            }
             state.jobs.finish(
                 result
                     .as_ref()
@@ -158,7 +209,7 @@ fn call(state: &Shared, name: &str, a: &Value) -> Result<Value> {
     };
     Ok(content(value))
 }
-fn content(v: Value) -> Value {
+pub(super) fn content(v: Value) -> Value {
     json!({"content":[{"type":"text","text":v.to_string()}]})
 }
 pub fn dispatch(state: &Shared, req: Value) -> Option<Value> {

@@ -17,6 +17,7 @@ struct Picker {
 #[derive(Default)]
 pub struct Selection(Mutex<Option<Picker>>);
 pub fn close(app: &AppHandle) {
+    crate::overlay::suspend(app, false);
     app.state::<Selection>().0.lock().take();
     if let Some(w) = app.get_webview_window("picker") {
         let _ = w.close();
@@ -40,6 +41,7 @@ pub fn open(app: &AppHandle, state: &Shared, id: u32, mode: &str) -> Result<()> 
         .get_webview_window("main")
         .context("Main window unavailable")?;
     main.hide()?;
+    crate::overlay::suspend(app, true);
     let result = (|| -> Result<()> {
         std::thread::sleep(std::time::Duration::from_millis(160));
         let (rect, im) = scope::capture(&Scope::Monitor { id })?;

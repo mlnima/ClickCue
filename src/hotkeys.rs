@@ -7,7 +7,12 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 pub fn parse(values: &BTreeMap<String, String>) -> Result<BTreeMap<String, Shortcut>> {
     let mut ids = HashSet::new();
     let mut result = BTreeMap::new();
-    for name in ["stop", "click", "key", "agent", "record", "replay"] {
+    for name in [
+        "stop", "click", "key", "agent", "record", "replay", "workflow",
+    ] {
+        if name == "workflow" && values.get(name).is_none_or(|value| value.is_empty()) {
+            continue;
+        }
         let text = values.get(name).context("Missing tool shortcut")?;
         let key: Shortcut = text
             .parse()
@@ -66,13 +71,16 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                 return;
             }
             let result = match kind.as_str() {
-                "agent" if active.is_some() => {
+                "agent" | "workflow" if active.is_some() => {
                     Err(anyhow::anyhow!("Stop the active operation first"))
                 }
                 "agent" => app
                     .emit_to("main", "agent-shortcut", ())
                     .map_err(Into::into),
-                _ => state.start(kind, None),
+                "workflow" => app
+                    .emit_to("main", "workflow-shortcut", ())
+                    .map_err(Into::into),
+                _ => state.start(kind, None, Default::default()),
             };
             if let Err(e) = result {
                 state.jobs.status.lock().message = e.to_string();

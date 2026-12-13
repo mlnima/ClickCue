@@ -2,6 +2,7 @@ use crate::{
     input::{Action, Step},
     jobs::{Cancel, Jobs},
     recorder::Recorder,
+    sensitivity::Sensitivity,
     settings::Settings,
     storage,
     task_trace::TaskTrace,
@@ -13,12 +14,12 @@ use std::{path::PathBuf, sync::Arc, time::Instant};
 pub type Shared = Arc<State>;
 pub struct State {
     pub control: Mutex<()>,
+    pub workflow: Mutex<crate::workflow_types::Report>,
     pub bindings_ready: std::sync::atomic::AtomicBool,
     pub root: PathBuf,
     pub settings: Mutex<Settings>,
     pub jobs: Jobs,
     pub recorder: Recorder,
-    pub record_error: Mutex<Option<String>>,
     pub trace: Mutex<TaskTrace>,
     pub remote: Mutex<Option<crate::agent_session::Session>>,
     pub remote_view: Mutex<Option<crate::agent_session::Observation>>,
@@ -27,16 +28,29 @@ pub struct State {
 
 impl State {
     pub fn open(root: PathBuf) -> Result<Shared> {
-        let settings: Settings = storage::initial(&root.join("settings.json"))?;
+        let mut settings: Settings = storage::initial(&root.join("settings.json"))?;
         settings.validate()?;
+        let mut changed = settings.overlay.initialize();
+        if !settings.bindings.contains_key("workflow") {
+            let key = Settings::default().bindings["workflow"].clone();
+            settings.bindings.insert("workflow".into(), key);
+            if crate::hotkeys::parse(&settings.bindings).is_ok() {
+                changed = true;
+            } else {
+                settings.bindings.remove("workflow");
+            }
+        }
+        if changed {
+            storage::save(&root.join("settings.json"), &settings)?;
+        }
         Ok(Arc::new(Self {
             control: Mutex::default(),
+            workflow: Mutex::default(),
             bindings_ready: false.into(),
             root,
             settings: Mutex::new(settings),
             jobs: Jobs::default(),
             recorder: Recorder::default(),
-            record_error: Mutex::default(),
             trace: Mutex::default(),
             remote: Mutex::default(),
             remote_view: Mutex::default(),
@@ -47,6 +61,9 @@ impl State {
     pub fn stop(&self) {
         self.jobs.stop();
         self.remote_view.lock().take();
+        if let Some(mut remote) = self.remote.try_lock() {
+            remote.take();
+        }
     }
 
     pub fn reset_agent(&self) {
@@ -60,6 +77,8 @@ impl State {
         F: FnOnce(&Shared, &Cancel) -> Result<()> + Send + 'static,
     {
         let token = self.jobs.begin(name)?;
+        self.remote_view.lock().take();
+        self.remote.lock().take();
         let is_agent = name == "agent";
         let owner = self.clone();
         let spawn = std::thread::Builder::new()
@@ -80,8 +99,36 @@ impl State {
         Ok(())
     }
 
-    pub fn start(self: &Shared, kind: &str, prompt: Option<&str>) -> Result<()> {
+    pub fn start_remote_tool(self: &Shared, kind: &str) -> Result<()> {
         let _guard = self.control.lock();
+        ensure!(
+            matches!(kind, "click" | "key" | "replay" | "decisionReplay"),
+            "Unknown tool"
+        );
+        ensure!(
+            kind == "decisionReplay"
+                || self.settings.lock().scope == Some(crate::scope::Scope::All),
+            "Global input requires All displays selected in ClickCue"
+        );
+        self.start_locked(kind, None, Default::default())
+    }
+
+    pub fn start(
+        self: &Shared,
+        kind: &str,
+        prompt: Option<&str>,
+        sensitivity: Sensitivity,
+    ) -> Result<()> {
+        let _guard = self.control.lock();
+        self.start_locked(kind, prompt, sensitivity)
+    }
+
+    fn start_locked(
+        self: &Shared,
+        kind: &str,
+        prompt: Option<&str>,
+        sensitivity: Sensitivity,
+    ) -> Result<()> {
         ensure!(
             self.bindings_ready
                 .load(std::sync::atomic::Ordering::SeqCst),
@@ -96,9 +143,12 @@ impl State {
                     "Select a task area and enter a task"
                 );
                 ensure!(prompt.len() <= 16000, "Prompt is too long");
-                self.work(kind, move |s, t| crate::agent::run(s, config, prompt, t))
+                sensitivity.validate()?;
+                self.work(kind, move |s, t| {
+                    crate::agent::run(s, config, prompt, sensitivity, t)
+                })
             }
-            "decisionReplay" => self.work(kind, move |s, t| crate::agent::replay(s, config, t)),
+            "decisionReplay" => self.work(kind, move |s, t| crate::agent_replay::run(s, config, t)),
             "download" => self.work(kind, move |s, t| {
                 crate::download::install(
                     &s.root,
@@ -112,13 +162,7 @@ impl State {
                 Ok(())
             }),
             "record" => self.work(kind, move |s, t| {
-                *s.record_error.lock() = None;
-                Recorder::begin(s)?;
-                while t.wait(150).is_ok() {}
-                let data = s.recorder.finish(&config.bindings);
-                if let Some(e) = s.record_error.lock().take() {
-                    bail!(e)
-                }
+                let data = s.recorder.record(t, &config.bindings)?;
                 if !data.is_empty() {
                     storage::save(&s.root.join("recording.json"), &data)?;
                 }
@@ -132,6 +176,8 @@ impl State {
                 for step in steps {
                     device.wait(t, step.delay_ms)?;
                     device.run(t, &step.action)?;
+                    s.jobs
+                        .record_action(&crate::activity::input_label(&step.action));
                     s.jobs.status.lock().count += 1;
                 }
                 Ok(())
@@ -153,6 +199,10 @@ impl State {
                         if click {
                             if let Some(point) = c.point {
                                 d.run(t, &Action::Move { point })?;
+                                s.jobs.record_action(&format!(
+                                    "Move pointer to {}, {}",
+                                    point.x, point.y
+                                ));
                             }
                             for i in 0..c.clicks {
                                 if i > 0 {
@@ -165,6 +215,10 @@ impl State {
                                         hold_ms: c.hold_ms,
                                     },
                                 )?;
+                                s.jobs.record_action(&format!(
+                                    "{:?} click · {} ms",
+                                    c.button, c.hold_ms
+                                ));
                             }
                         } else {
                             d.run(
@@ -174,6 +228,8 @@ impl State {
                                     hold_ms: k.hold_ms,
                                 },
                             )?;
+                            s.jobs
+                                .record_action(&format!("Press {} · {} ms", k.key, k.hold_ms));
                         }
                         n += 1;
                         s.jobs.status.lock().count = n;

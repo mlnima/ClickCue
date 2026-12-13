@@ -1,0 +1,57 @@
+.wf-wire path {
+  fill: none;
+  stroke: var(--track);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.wf-wire path:not(.wf-wire-hit) {
+  pointer-events: none;
+}
+
+.wf-wires .yes {
+  fill: var(--accent);
+}
+
+.wf-wire.yes path {
+  stroke: var(--accent);
+}
+
+.wf-wires .no {
+  fill: #b88235;
+}
+
+.wf-wire.no path {
+  stroke: #b88235;
+}
+
+.wf-wires .watch {
+  fill: #be6481;
+}
+
+.wf-wire.watch path {
+  stroke: #be6481;
+}
+
+.wf-wires .flow {
+  fill: var(--track);
+}
+
+.wf-wire path.wf-wire-hit {
+  stroke: transparent;
+  stroke-width: 15;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.wf-connecting {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  pointer-events: none;
+}
+
+.wf-wire.selected path:not(.wf-wire-hit) {
+  stroke-width: 4;
+}

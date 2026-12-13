@@ -1,6 +1,6 @@
 [package]
 name = "clickcue"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Desktop input automation and scoped visual decisions"
 build = "build.rs"
@@ -15,6 +15,7 @@ dirs = "6"
 enigo = { version = "0.6", default-features = false, features = ["x11rb", "serde"] }
 flate2 = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+opencv = { version = "0.102", default-features = false, features = ["imgproc", "clang-runtime"] }
 parking_lot = "0.12"
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24"] }
 tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
@@ -39,10 +40,18 @@ xcap = "0.9"
 whisper-rs = "0.16"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 
+[target.'cfg(not(windows))'.dependencies]
+ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
+rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
+
 [target.'cfg(windows)'.dependencies]
 xcap = { version = "0.9", features = ["wgc"] }
 windows = { version = "0.62", features = [
     "Graphics_Capture",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Security_Cryptography",
+    "Storage_Streams",
     "Graphics_DirectX_Direct3D11",
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",
@@ -70,6 +79,27 @@ opt-level = 2
 
 [profile.dev.package.xcap]
 opt-level = 2
+
+[profile.dev.package.ocrs]
+opt-level = 3
+
+[profile.dev.package.rten]
+opt-level = 3
+
+[profile.dev.package.rten-gemm]
+opt-level = 3
+
+[profile.dev.package.rten-tensor]
+opt-level = 3
+
+[profile.dev.package.rten-simd]
+opt-level = 3
+
+[profile.dev.package.rten-vecmath]
+opt-level = 3
+
+[profile.dev.package.rten-imageproc]
+opt-level = 3
 
 [profile.release]
 opt-level = "s"

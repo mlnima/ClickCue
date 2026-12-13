@@ -1,10 +1,5 @@
 use crate::{
-    agent::Recorded,
-    hotkeys,
-    input::Step,
-    mcp, picker, scope,
-    settings::{Prompt, Settings},
-    state::Shared,
+    agent::Recorded, hotkeys, input::Step, mcp, picker, scope, settings::Settings, state::Shared,
     storage,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -65,53 +60,18 @@ pub fn save(
     Ok(())
 }
 
-#[derive(serde::Deserialize)]
-struct PromptEdit {
-    index: Option<usize>,
-    original: Option<Prompt>,
-    prompt: Option<Prompt>,
-}
-
-fn edit_prompt(state: &Shared, edit: PromptEdit) -> Result<Value> {
-    let _guard = state.control.lock();
-    let mut settings = state.settings.lock();
-    let mut next = settings.clone();
-    if let Some(prompt) = &edit.prompt {
-        prompt.validate()?;
-        ensure!(
-            prompt.text.len() <= 16000,
-            "Enter a task of up to 16000 bytes"
-        );
-    }
-    if let Some(index) = edit.index {
-        let current = next
-            .prompts
-            .get_mut(index)
-            .context("Prompt no longer exists")?;
-        ensure!(
-            Some(&*current) == edit.original.as_ref(),
-            "Saved prompt changed"
-        );
-        if let Some(prompt) = edit.prompt {
-            *current = prompt;
-        } else {
-            next.prompts.remove(index);
-        }
-    } else {
-        next.prompts
-            .push(edit.prompt.context("Enter a prompt to save")?);
-    }
-    storage::save(&state.root.join("settings.json"), &next)?;
-    settings.prompts = next.prompts;
-    Ok(json!(settings.prompts))
-}
-
 fn param<'a>(a: &'a Value, k: &str) -> Result<&'a str> {
     a[k].as_str().context("Missing text parameter")
 }
 pub fn handle(app: AppHandle, label: &str, method: &str, a: Value) -> Result<Value> {
     let owner = app.state::<Shared>();
     let state = owner.inner();
+    if label == "overlay" {
+        return match method {
+            "overlaySnapshot" => Ok(crate::overlay::snapshot(&app, state)),
+            _ => bail!("The activity overlay is read-only"),
+        };
+    }
     if label == "picker" {
         return match method {
             "pickerInfo" => picker::info(&app),
@@ -127,8 +87,14 @@ pub fn handle(app: AppHandle, label: &str, method: &str, a: Value) -> Result<Val
         };
     }
     ensure!(label == "main", "Unknown app window");
+    if method.starts_with("workflow") {
+        return crate::workflow_rpc::handle(&app, state, method, a);
+    }
     match method {
         "settings" => Ok(serde_json::to_value(state.settings.lock().clone())?),
+        "overlayOptions" => crate::overlay::options(&app),
+        "overlaySnapshot" => Ok(crate::overlay::snapshot(&app, state)),
+        "saveOverlay" => crate::overlay::save(&app, state, serde_json::from_value(a)?),
         "saveLayout" => Ok(json!(crate::window_state::save_sidebar(
             state,
             serde_json::from_value(a["sidebarWidth"].clone())?,
@@ -140,12 +106,16 @@ pub fn handle(app: AppHandle, label: &str, method: &str, a: Value) -> Result<Val
                     fields["prompts"] = json!(next.prompts);
                 }
                 fields["layout"] = json!(next.layout);
+                fields["overlay"] = json!(next.overlay);
                 *next = serde_json::from_value(fields)?;
                 Ok(())
             })?;
             Ok(Value::Null)
         }
-        "editPrompt" => edit_prompt(state, serde_json::from_value(a)?),
+        "editPrompt" => crate::prompt_library::edit(state, serde_json::from_value(a)?),
+        "parsePrompts" => Ok(json!(crate::prompt_library::parse(param(&a, "text")?)?)),
+        "importPrompts" => crate::prompt_library::import(state, param(&a, "text")?),
+        "sensitivityFields" => Ok(crate::sensitivity::fields()),
         "status" => Ok(serde_json::to_value(state.jobs.status.lock().clone())?),
         "focusDownload" => {
             if state.jobs.status.lock().download.is_some()
@@ -159,7 +129,12 @@ pub fn handle(app: AppHandle, label: &str, method: &str, a: Value) -> Result<Val
         "targets" => Ok(serde_json::to_value(scope::targets()?)?),
         "start" => {
             let kind = param(&a, "kind")?;
-            state.start(kind, a["prompt"].as_str())?;
+            let sensitivity = a.get("sensitivity").cloned().unwrap_or_else(|| json!({}));
+            state.start(
+                kind,
+                a["prompt"].as_str(),
+                serde_json::from_value(sensitivity)?,
+            )?;
             Ok(Value::Null)
         }
         "dictate" => Ok(json!(crate::voice::dictate(state, param(&a, "pcm")?)?)),

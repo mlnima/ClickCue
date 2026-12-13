@@ -22,23 +22,44 @@ pub struct DesktopCapture {
 }
 
 impl DesktopCapture {
-    #[cfg(windows)]
-    pub fn require_next_frame(
+    pub fn streaming() -> Self {
+        Self {
+            #[cfg(windows)]
+            windows: crate::windows_capture::WindowsCapture::streaming(),
+        }
+    }
+
+    pub fn workflow_frame(
         &mut self,
         scope: &Scope,
-        point: crate::input::Point,
-        rendered_after: i64,
-    ) -> Result<()> {
-        let source = match *scope {
-            Scope::Window { id, pid } => Source::Window { id, pid },
-            Scope::Monitor { id } | Scope::Region { id, .. } => Source::Display { id },
-            Scope::All => Source::Display {
-                id: Monitor::from_point(point.x, point.y)?.id()?,
-            },
-            Scope::Browser => return Ok(()),
-        };
-        self.windows.require_next_frame(source, rendered_after);
-        Ok(())
+        area: Rect,
+        region: Rect,
+        token: &Cancel,
+    ) -> Result<(DynamicImage, (u32, u32))> {
+        #[cfg(windows)]
+        if let Scope::Window { id, pid } = *scope {
+            token.check()?;
+            crate::overlay_windows::check_capture()?;
+            ensure!(scope::bounds(scope)? == area, "Task area moved or resized");
+            let pixels = self.read(Source::Window { id, pid }, area, region, token)?;
+            ensure!(scope::bounds(scope)? == area, "Task area moved or resized");
+            crate::overlay_windows::check_capture()?;
+            return Ok((
+                DynamicImage::ImageRgba8(pixels),
+                (region.x as u32, region.y as u32),
+            ));
+        }
+        let (current, image) = self.frame(scope, true, token)?;
+        ensure!(area == current, "Task area moved or resized");
+        Ok((
+            image.crop_imm(
+                region.x as u32,
+                region.y as u32,
+                region.width,
+                region.height,
+            ),
+            (region.x as u32, region.y as u32),
+        ))
     }
 
     pub fn frame(
@@ -48,6 +69,8 @@ impl DesktopCapture {
         token: &Cancel,
     ) -> Result<(Rect, DynamicImage)> {
         token.check()?;
+        #[cfg(windows)]
+        crate::overlay_windows::check_capture()?;
         let area = scope::bounds(scope)?;
         let pixels = match *scope {
             Scope::Window { id, pid } => {
@@ -73,6 +96,8 @@ impl DesktopCapture {
             scope::bounds(scope)? == area,
             "Target geometry changed during capture"
         );
+        #[cfg(windows)]
+        crate::overlay_windows::check_capture()?;
         Ok((area, DynamicImage::ImageRgba8(pixels)))
     }
 

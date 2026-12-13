@@ -1,0 +1,103 @@
+.wf-library {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: clamp(16px, 4vw, 48px);
+}
+
+.wf-library-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.wf-library-heading h2 {
+  font-size: 27px;
+  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+}
+
+.wf-library > input {
+  max-width: 340px;
+  margin-bottom: 22px;
+}
+
+.wf-library-list {
+  display: grid;
+  gap: 10px;
+}
+
+.wf-library-item {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--subtle);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.wf-library-open {
+  flex: 1;
+  background: none;
+  border: 0;
+  justify-content: start;
+  padding: 18px;
+  text-align: left;
+  min-width: 0;
+}
+
+.wf-library-open > span {
+  display: grid;
+  gap: 6px;
+}
+
+.wf-library-open strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.wf-library-open small {
+  font-weight: 400;
+}
+
+.wf-library-menu {
+  margin-right: 14px;
+  padding: 0;
+  border: 0;
+  position: relative;
+}
+
+.wf-library-menu summary {
+  list-style: none;
+  padding: 9px;
+}
+
+.wf-library-menu[open] {
+  display: grid;
+  gap: 4px;
+  padding-block: 4px;
+}
+
+.wf-library-menu > button {
+  margin: 0;
+}
+
+.wf-empty {
+  min-height: 300px;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.wf-empty-symbol {
+  font-size: 35px;
+  letter-spacing: 8px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.wf-empty p {
+  max-width: 470px;
+}

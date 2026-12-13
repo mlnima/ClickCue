@@ -1,0 +1,249 @@
+@import url("workflow-wires.css");
+
+.wf-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  background-color: var(--well);
+  background-image: radial-gradient(circle, var(--line) 0.7px, transparent 0.8px);
+  background-size: 24px 24px;
+  outline: 0;
+}
+
+.wf-world {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.wf-nodes {
+  position: absolute;
+  inset: 0;
+}
+
+.wf-wires {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+
+.wf-node {
+  position: absolute;
+  width: 242px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--track);
+  border-radius: 9px;
+  background: var(--card);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 10%);
+  user-select: none;
+}
+
+.wf-node.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.wf-node.active {
+  box-shadow:
+    0 0 0 4px var(--accent-bg),
+    0 0 24px var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.wf-node.watching {
+  border-top-color: #be6481;
+}
+
+.wf-kind-start {
+  border-top-color: var(--accent);
+}
+
+.wf-kind-image {
+  border-top-color: #c8984f;
+}
+
+.wf-kind-text {
+  border-top-color: #64a7bb;
+}
+
+.wf-kind-watch {
+  border-top-color: #be6481;
+}
+
+.wf-kind-finish {
+  border-top-color: var(--stop);
+}
+
+.wf-node-title {
+  display: grid;
+  gap: 4px;
+  cursor: grab;
+  padding: 12px 14px 8px;
+}
+
+.wf-node-title:active {
+  cursor: grabbing;
+}
+
+.wf-node-kind {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+}
+
+.wf-node-title strong {
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.wf-node-body {
+  padding: 0 14px 10px;
+}
+
+.wf-node-preview {
+  height: 82px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--well);
+  border: 1px dashed var(--subtle);
+  margin: 4px 0 9px;
+}
+
+.wf-node-preview img {
+  max-width: 100%;
+  max-height: 78px;
+  object-fit: contain;
+}
+
+.wf-node-preview span {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.wf-node-text {
+  font-size: 13px;
+  background: var(--well);
+  border-left: 2px solid #64a7bb;
+  padding: 10px;
+  margin: 4px 0 9px;
+  overflow-wrap: anywhere;
+}
+
+.wf-node .wf-node-summary {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.wf-node-outputs {
+  border-top: 1px solid var(--subtle);
+  display: grid;
+  padding: 3px 0;
+}
+
+.wf-node .wf-port {
+  min-height: 29px;
+  padding: 3px 14px;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  justify-content: end;
+  gap: 10px;
+  width: 100%;
+  font-size: 11px;
+}
+
+.wf-port i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  margin-right: -20px;
+  background: var(--card);
+}
+
+.wf-port.connected i {
+  background: currentcolor;
+}
+
+.wf-port.yes {
+  color: var(--accent);
+}
+
+.wf-port.no {
+  color: #b88235;
+}
+
+.wf-port.watch {
+  color: #be6481;
+}
+
+.wf-node .wf-input {
+  position: absolute;
+  top: 26px;
+  left: -7px;
+  min-height: 13px;
+  width: 13px;
+  padding: 0;
+  border: 2px solid var(--track);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.wf-input:hover,
+.wf-port:hover i {
+  outline: 4px solid var(--accent-bg);
+}
+
+.wf-canvas-hint {
+  position: absolute;
+  left: 16px;
+  bottom: 17px;
+  color: var(--muted);
+  font-size: 10px;
+  pointer-events: none;
+  background: var(--well);
+  padding: 5px;
+  border-radius: 4px;
+}
+
+.wf-canvas-tools {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.wf-canvas-tools button {
+  font-size: 12px;
+  min-height: 28px;
+  padding: 2px 7px;
+  border: 0;
+  background: none;
+}
+
+.wf-zoom-value {
+  font-size: 11px;
+  min-width: 37px;
+  text-align: center;
+  color: var(--muted);
+}
+
+@media (width <= 1000px) {
+  .wf-canvas-hint {
+    display: none;
+  }
+}

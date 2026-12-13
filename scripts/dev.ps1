@@ -49,6 +49,7 @@ if (-not $env:LIBCLANG_PATH) {
     }
     $env:LIBCLANG_PATH = $native
 }
+. (Join-Path $PSScriptRoot 'vision-env.ps1')
 if (-not $PrepareOnly) {
     cargo.exe run --locked
     exit $LASTEXITCODE

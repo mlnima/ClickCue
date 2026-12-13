@@ -6,6 +6,7 @@ use crate::{
     pointer_axes::{AxisQuestions, result_area},
     pointer_intent::{PointerIntent, exact_label},
     pointer_view::{Area, grid_view, marker_view, ruler_view},
+    sensitivity::{Sensitivity, Threshold},
 };
 use anyhow::{Context, Result};
 use image::DynamicImage;
@@ -25,6 +26,7 @@ const SECTIONS: [&str; 9] = [
 ];
 
 pub struct Questions {
+    sensitivity: Sensitivity,
     state: Value,
     region: Value,
     axes: AxisQuestions,
@@ -34,7 +36,12 @@ pub struct Questions {
 }
 
 impl Questions {
-    pub fn new(task: &str, intent: &PointerIntent, field_point: Option<Point>) -> Self {
+    pub fn new(
+        task: &str,
+        intent: &PointerIntent,
+        field_point: Option<Point>,
+        sensitivity: &Sensitivity,
+    ) -> Self {
         let target = intent
             .target
             .as_deref()
@@ -82,6 +89,7 @@ impl Questions {
         });
         let location = result.as_deref().unwrap_or(target);
         Self {
+            sensitivity: sensitivity.clone(),
             state: json!({
                 "task":task,"target":target,"description":intent.target,"textToEnter":intent.text
             }),
@@ -223,7 +231,8 @@ impl Questions {
         let (selected, probability) = answer(&self.identity, identity)?;
         let (placement, confidence) = answer(&self.placement, &replies["placement"])?;
         if selected != "target"
-            || lead(identity, selected, probability)? < 0.18
+            || lead(identity, selected, probability)?
+                < self.sensitivity.value(Threshold::ClickTargetMargin)
             || placement != "inside"
         {
             return Ok(false);
@@ -231,11 +240,16 @@ impl Questions {
         if let Some((_, question)) = &self.field {
             let reply = &replies["separate"];
             let (choice, probability) = answer(question, reply)?;
-            if choice != "different" || lead(reply, choice, probability)? < 0.06 {
+            if choice != "different"
+                || lead(reply, choice, probability)?
+                    < self.sensitivity.value(Threshold::ClickFieldMargin)
+            {
                 return Ok(false);
             }
         }
-        if probability >= 0.85 && confidence >= 0.55 {
+        if probability >= self.sensitivity.value(Threshold::ClickTargetConfidence)
+            && confidence >= self.sensitivity.value(Threshold::ClickPlacementConfidence)
+        {
             return Ok(true);
         }
         let detail = full.around(

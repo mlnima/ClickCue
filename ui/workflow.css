@@ -1,0 +1,241 @@
+@import url("workflow-library.css");
+@import url("workflow-graph.css");
+@import url("workflow-properties.css");
+@import url("workflow-inputs.css");
+
+.workflow-page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  padding: 14px;
+}
+
+.workflow-page > header,
+.workflow-page > #status {
+  display: none;
+}
+
+.workflow-page #workspace,
+.workflow {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.workflow button {
+  font-size: 13px;
+}
+
+.wf-editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.wf-toolbar {
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wf-toolbar-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wf-toolbar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.wf-document {
+  flex: 1;
+  min-width: 90px;
+  display: grid;
+  gap: 2px;
+}
+
+.wf-name {
+  padding: 0;
+  min-height: 24px;
+  border: 0;
+  background: none;
+  justify-content: start;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wf-save-state {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.wf-back {
+  border: 0;
+  background: transparent;
+  padding-inline: 0 6px;
+}
+
+.wf-target {
+  max-width: 210px;
+  font-weight: 450;
+}
+
+.wf-target span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-run {
+  min-width: 110px;
+}
+
+.wf-run kbd {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.wf-toolbar .wf-run.stop {
+  background: var(--stop);
+  color: var(--card);
+  border-color: var(--stop);
+}
+
+.wf-toolbar-tip {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.wf-toolbar-tools .wf-icon-button {
+  min-width: 32px;
+  min-height: 30px;
+  padding: 2px 6px;
+}
+
+.wf-add {
+  margin-right: 8px;
+}
+
+.wf-workbench {
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+.wf-activity {
+  border-top: 1px solid var(--subtle);
+  padding: 7px 14px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.workflow .error {
+  color: var(--stop);
+}
+
+.workflow button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.wf-menu {
+  position: relative;
+  border: 0;
+  padding: 0;
+}
+
+.wf-menu summary {
+  list-style: none;
+  padding: 8px;
+  font-weight: 700;
+}
+
+.wf-menu[open] {
+  z-index: 20;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  position: absolute;
+  right: 28px;
+  top: 26px;
+  padding: 5px;
+}
+
+.wf-menu[open] button {
+  display: flex;
+  width: 175px;
+  justify-content: start;
+  border: 0;
+}
+
+.wf-menu > :not(summary) {
+  margin-top: 0;
+}
+
+@media (width <= 1000px) {
+  .wf-toolbar-tip {
+    display: none;
+  }
+
+  .wf-target {
+    max-width: 125px;
+  }
+
+  .wf-toolbar-main {
+    gap: 7px;
+  }
+
+  .wf-back {
+    font-size: 11px;
+  }
+
+  .wf-run {
+    min-width: 78px;
+  }
+
+  .wf-run kbd {
+    display: none;
+  }
+}
+
+@media (width <= 760px) {
+  .workflow-page {
+    padding: 8px;
+  }
+
+  .wf-toolbar-main {
+    flex-wrap: wrap;
+  }
+
+  .wf-document {
+    flex-basis: calc(100% - 130px);
+  }
+
+  .wf-target {
+    max-width: none;
+    flex: 1;
+  }
+
+  .wf-library-heading {
+    flex-wrap: wrap;
+  }
+
+  .wf-activity {
+    max-height: 42px;
+    overflow: auto;
+  }
+}

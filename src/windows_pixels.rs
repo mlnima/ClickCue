@@ -29,7 +29,7 @@ pub struct Readback {
 }
 
 impl Readback {
-    pub fn open() -> Result<(Self, IDirect3DDevice)> {
+    pub fn open() -> Result<Self> {
         let mut device = None;
         let mut context = None;
         unsafe {
@@ -46,16 +46,16 @@ impl Readback {
             )?;
         }
         let device = device.context("Windows did not create a graphics device")?;
-        let dxgi = device.cast::<IDXGIDevice>()?;
-        let winrt = unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi)? }.cast()?;
-        Ok((
-            Self {
-                device,
-                context: context.context("Windows did not create a graphics context")?,
-                staging: None,
-            },
-            winrt,
-        ))
+        Ok(Self {
+            device,
+            context: context.context("Windows did not create a graphics context")?,
+            staging: None,
+        })
+    }
+
+    pub fn capture_device(&self) -> Result<IDirect3DDevice> {
+        let dxgi = self.device.cast::<IDXGIDevice>()?;
+        Ok(unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi)? }.cast()?)
     }
 
     pub fn pixels(&mut self, surface: &IDirect3DSurface, area: Rect) -> Result<RgbaImage> {

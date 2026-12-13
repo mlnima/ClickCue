@@ -5,16 +5,21 @@ import { recordings } from "./recordings.js";
 import { refreshModels, settings } from "./settings.js";
 import { tool } from "./tools.js";
 import { initSidebar } from "./sidebar.js";
+import { workflow } from "./workflow.js";
+import { runWorkflowDraft } from "./workflow-session.js";
 
 const titles = {
   click: "Auto clicker",
   key: "Key presser",
   agent: "Decision agent",
+  workflow: "Workflows",
   record: "Record & replay",
   settings: "Settings",
 };
 const q = (id) => document.getElementById(id);
+let shownBindings;
 const sidebar = (job) => {
+  shownBindings = ctx.settings.bindings;
   for (const nav of document.querySelectorAll("nav button")) {
     const id = nav.dataset.page;
     const keys = id === "record" ? ["record", "replay"] : [id];
@@ -26,6 +31,7 @@ const sidebar = (job) => {
     const running =
       keys.includes(job) ||
       (id === "agent" && job === "decisionReplay") ||
+      (id === "workflow" && job === "workflow test") ||
       (id === "settings" && ["download", "delete model", "detect devices"].includes(job));
     nav.classList.toggle("running", running);
     nav.title = title + (running ? " · Running" : "");
@@ -44,15 +50,25 @@ const open = async (id) => {
   if (id === "agent") {
     nextChat = await agent();
     view = nextChat.element;
+  } else if (id === "workflow") {
+    nextChat = await workflow();
+    view = nextChat.element;
   } else if (id === "settings") view = await settings();
   else if (id === "record") view = await recordings();
   else view = tool(id);
-  if (version !== navigation) return;
+  if (version !== navigation) {
+    nextChat?.dispose?.();
+    return;
+  }
+  chat?.dispose?.();
   chat = nextChat;
   q("title").textContent = titles[id];
   q("workspace")
     .closest("main")
     .classList.toggle("agent-page", id === "agent");
+  q("workspace")
+    .closest("main")
+    .classList.toggle("workflow-page", id === "workflow");
   q("workspace").replaceChildren(view);
   for (const nav of document.querySelectorAll("nav button")) {
     nav.classList.toggle("active", nav.dataset.page === id);
@@ -61,7 +77,7 @@ const open = async (id) => {
   await chat?.refresh();
 };
 const refreshTargetView = () => {
-  if (ctx.page === "agent" && chat) return chat.targets();
+  if (["agent", "workflow"].includes(ctx.page) && chat) return chat.targets();
   return open(ctx.page);
 };
 ctx.refresh = async () => {
@@ -72,6 +88,7 @@ ctx.refresh = async () => {
     note(e);
     ctx.targets = [];
   }
+  sidebar(ctx.status.job);
   await refreshTargetView();
 };
 const poll = async () => {
@@ -79,7 +96,7 @@ const poll = async () => {
   const active = status.job;
   const last = ctx.status;
   ctx.status = status;
-  sidebar(active);
+  if (last.job !== active || shownBindings !== ctx.settings.bindings) sidebar(active);
   const text = [
     active ? active + " running" : "Idle",
     status.count ? String(status.count) + " completed" : "",
@@ -103,7 +120,7 @@ const poll = async () => {
       await rpc("focusDownload");
     }
   } else if (modal.open) modal.close();
-  if (ctx.page === "agent") await chat?.refresh();
+  if (["agent", "workflow"].includes(ctx.page)) await chat?.refresh();
   if (last.job === "record" && !active && ctx.page === "record") await open("record");
   if (
     last.job &&
@@ -147,9 +164,12 @@ const init = async () => {
   await ctx.refresh();
   await window.__TAURI__.webviewWindow.getCurrentWebviewWindow().listen(
     "agent-shortcut",
-    guarded(() => (chat ? chat.shortcut() : runDraft())),
+    guarded(() => (ctx.page === "agent" && chat ? chat.shortcut() : runDraft())),
   );
   stop.append(el("kbd", { id: "stop-key" }, ctx.settings.bindings.stop));
+  await window.__TAURI__.webviewWindow
+    .getCurrentWebviewWindow()
+    .listen("workflow-shortcut", guarded(runWorkflowDraft));
   sidebar(ctx.status.job);
   await initSidebar();
   const tick = async () => {

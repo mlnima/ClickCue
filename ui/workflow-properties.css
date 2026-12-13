@@ -1,0 +1,183 @@
+@import url("workflow-dialogs.css");
+
+.wf-properties {
+  width: 300px;
+  min-width: 260px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  background: var(--card);
+  z-index: 5;
+}
+
+.wf-property-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid var(--subtle);
+}
+
+.wf-property-heading h2 {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.wf-icon-button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 7px;
+  background: none;
+  border: 0;
+}
+
+.wf-property-fields {
+  min-width: 0;
+  border: 0;
+  padding: 16px;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.wf-property-fields > .actions,
+.wf-property-fields .workflow-fields {
+  display: grid;
+}
+
+.wf-property-fields > :where(.actions) > .field {
+  width: 100%;
+}
+
+.wf-condition {
+  display: grid;
+  gap: 12px;
+}
+
+.wf-reference {
+  min-height: 90px;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background: var(--well);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+
+.wf-reference img {
+  max-width: 100%;
+  max-height: 145px;
+  object-fit: contain;
+}
+
+.wf-reference span {
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+  padding: 16px;
+}
+
+.wf-condition .actions {
+  display: flex;
+}
+
+.wf-condition :where(.actions) button {
+  flex: 1;
+  padding-inline: 6px;
+}
+
+.wf-search-region {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.wf-search-region > span {
+  font-size: 12px;
+  flex: 1;
+  color: var(--muted);
+}
+
+.wf-search-region button {
+  font-size: 11px;
+  min-height: 29px;
+  padding: 3px 7px;
+}
+
+.wf-property-fields details {
+  padding-block: 12px 0;
+  font-size: 12px;
+}
+
+.wf-property-fields .field {
+  gap: 6px;
+}
+
+.wf-property-fields .field > span {
+  font-size: 12px;
+}
+
+.wf-property-fields input,
+.wf-property-fields select,
+.wf-property-fields textarea {
+  font-size: 12px;
+}
+
+.wf-property-fields .check {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.wf-property-fields p {
+  font-size: 12px;
+}
+
+.wf-connections {
+  border-top: 1px solid var(--subtle);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.wf-connections > div {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  align-items: center;
+}
+
+.wf-connections > div > span:nth-child(2) {
+  flex: 1;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.wf-connections .yes {
+  color: var(--accent);
+}
+
+.wf-connections .no {
+  color: #b88235;
+}
+
+.wf-delete-node {
+  background: none;
+  border: 0;
+  color: var(--stop);
+}
+
+.wf-match-result {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width <= 1000px) {
+  .wf-properties {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: min(300px, 90%);
+    box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+  }
+}

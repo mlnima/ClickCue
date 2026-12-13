@@ -1,0 +1,6 @@
+{
+  "identifier": "activity-overlay",
+  "description": "Read-only ClickCue activity overlay",
+  "windows": ["overlay"],
+  "permissions": []
+}

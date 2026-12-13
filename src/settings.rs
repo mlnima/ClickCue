@@ -101,6 +101,8 @@ pub struct Mcp {
 pub struct Prompt {
     pub name: String,
     pub text: String,
+    #[serde(default)]
+    pub sensitivity: crate::sensitivity::Sensitivity,
 }
 
 impl Prompt {
@@ -109,7 +111,11 @@ impl Prompt {
             !self.name.trim().is_empty() && !self.text.trim().is_empty(),
             "Give the template a name and a prompt"
         );
-        Ok(())
+        ensure!(
+            self.text.len() <= 16000,
+            "Enter a task of up to 16000 bytes"
+        );
+        self.sensitivity.validate()
     }
 }
 
@@ -118,12 +124,16 @@ impl Prompt {
 pub struct Settings {
     #[serde(default)]
     pub layout: crate::window_layout::Layout,
+    #[serde(default)]
+    pub overlay: crate::overlay_settings::Overlay,
     pub click: ClickPlan,
     pub key: KeyPlan,
     pub browser: Browser,
     pub models: Vec<Repository>,
     pub selected_model: Option<String>,
     pub download_dir: String,
+    #[serde(default)]
+    pub workflow_export_dir: Option<PathBuf>,
     pub context: Option<u32>,
     pub model_device: Option<String>,
     pub retries: Option<u16>,
@@ -142,12 +152,14 @@ impl Default for Settings {
             ("click", "F6"),
             ("key", "F7"),
             ("agent", "F8"),
+            ("workflow", "F5"),
             ("record", "F9"),
             ("replay", "F10"),
             ("stop", "F11"),
         ];
         Self {
             layout: crate::window_layout::Layout::default(),
+            overlay: crate::overlay_settings::Overlay::first_run(),
             click: ClickPlan::default(),
             key: KeyPlan::default(),
             browser: Browser::default(),
@@ -158,6 +170,7 @@ impl Default for Settings {
             }],
             selected_model: Some(DEFAULT_REPO.into()),
             download_dir: String::new(),
+            workflow_export_dir: dirs::download_dir(),
             context: Some(DEFAULT_CONTEXT),
             model_device: None,
             retries: Some(DEFAULT_RETRIES),
@@ -177,6 +190,13 @@ impl Default for Settings {
 impl Settings {
     pub fn validate(&self) -> Result<()> {
         self.layout.validate()?;
+        self.overlay.validate()?;
+        ensure!(
+            self.workflow_export_dir
+                .as_ref()
+                .is_none_or(|path| path.is_absolute()),
+            "Use an absolute workflow export folder"
+        );
         ensure!(
             self.retries.is_none_or(|n| n <= 1000),
             "Retries must be between 0 and 1000"

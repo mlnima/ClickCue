@@ -51,8 +51,6 @@ pub struct Session {
     scope: Scope,
     tab: Option<Tab>,
     capture: DesktopCapture,
-    #[cfg(windows)]
-    last_click: Option<(Point, i64)>,
 }
 
 impl Session {
@@ -67,8 +65,6 @@ impl Session {
             scope,
             tab,
             capture: DesktopCapture::default(),
-            #[cfg(windows)]
-            last_click: None,
         })
     }
 
@@ -119,11 +115,6 @@ impl Session {
 
     pub fn pointer_frame(&mut self, grid: Grid, token: &Cancel) -> Result<PointerFrame> {
         token.check()?;
-        #[cfg(windows)]
-        if let Some((point, rendered_after)) = self.last_click.take() {
-            self.capture
-                .require_next_frame(&self.scope, point, rendered_after)?;
-        }
         let (pixels, bounds, page, screenshot) = if let Some(tab) = &mut self.tab {
             let page = tab.view(token)?;
             let screenshot = tab.screenshot(token)?;
@@ -174,21 +165,13 @@ impl Session {
         if let Op::Key { key, ms } = op {
             crate::scoped_keyboard::apply(&self.scope, rect, key, *ms, token)?;
         } else {
-            let _rendered_after = operations::desktop(&self.scope, rect, op, token)?;
-            #[cfg(windows)]
-            if let (Some(rendered_after), Op::ClickPixel { target, .. }) = (_rendered_after, op) {
-                self.last_click = Some((rect.pixel(target)?, rendered_after));
-            }
+            operations::desktop(&self.scope, rect, op, token)?;
         }
         Ok(Value::Null)
     }
 
-    pub fn key_preview(&mut self, token: &Cancel) -> Result<Observation> {
-        observe_key_cue(&mut self.capture, &self.scope, Grid::default(), token)
-    }
-
-    pub fn take_capture(&mut self) -> DesktopCapture {
-        std::mem::take(&mut self.capture)
+    pub fn key_frame(&mut self, grid: Grid, token: &Cancel) -> Result<Observation> {
+        observe_key_cue(&mut self.capture, &self.scope, grid, token)
     }
 }
 

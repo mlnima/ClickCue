@@ -1,4 +1,5 @@
 import { conversation } from "./agent-chat.js";
+import { currentTask, promptMenu } from "./agent-prompts.js";
 import { composerOptions } from "./composer-options.js";
 import {
   actions,
@@ -17,43 +18,24 @@ import {
   select,
 } from "./dom.js";
 import { microphone } from "./microphone.js";
-import { savedPrompts } from "./prompt-settings.js";
 import { pick } from "./tools.js";
 
 const scopeId = (scope) => [scope.type, scope.id, scope.pid].filter((v) => v != null).join("-");
-let draft = "";
-let templateName;
-export const runDraft = () => draft.trim() && rpc("start", { kind: "agent", prompt: draft });
+export const runDraft = () => {
+  const task = currentTask();
+  return task.prompt.trim() && rpc("start", { kind: "agent", ...task });
+};
 
 export const agent = async () => {
-  const library = await savedPrompts();
   const chat = conversation();
   const prompt = el("textarea", {
     rows: 4,
-    value: draft,
+    value: currentTask().prompt,
     placeholder: "Describe your task…",
     "aria-label": "Task prompt",
     required: true,
   });
-  const templates = select(
-    library.findIndex((p) => p.name === templateName && p.text === draft),
-    library.map((p, index) => [index, p.name]),
-    (value) => {
-      prompt.value = value === "" ? "" : library[Number(value)].text;
-      draft = prompt.value;
-      templateName = library[value]?.name;
-      controls();
-      prompt.focus();
-    },
-    "Choose a saved prompt",
-  );
-  prompt.addEventListener("input", () => {
-    draft = prompt.value;
-    templateName = undefined;
-    templates.value = "";
-    controls();
-  });
-  if (templates.selectedIndex < 0) templates.value = "";
+  const prompts = await promptMenu(prompt, () => controls());
 
   const area = el("div", { class: "area-controls" });
   let display = "";
@@ -183,7 +165,8 @@ export const agent = async () => {
       run.className = active ? "stop" : "primary";
       run.replaceChildren(icon(active ? "stop" : "play"), active ? "Stop task" : "Run task");
     }
-    run.disabled = submitting || stopping || (!active && (!!ctx.status.job || !draft.trim()));
+    run.disabled =
+      submitting || stopping || (!active && (!!ctx.status.job || !prompt.value.trim()));
     replay.disabled = submitting || !!ctx.status.job;
   };
   const refresh = async () => {
@@ -197,7 +180,7 @@ export const agent = async () => {
     controls();
     try {
       await saving;
-      await rpc("start", { kind: "agent", prompt: text });
+      await rpc("start", { kind: "agent", ...currentTask(), prompt: text });
       ctx.status = await rpc("status");
       note("");
       await chat.refresh();
@@ -221,10 +204,10 @@ export const agent = async () => {
     composerOptions([
       ["Target", "target", area],
       ["Timing & retries", "timer", field("Action delay (ms)", delay), field("Retries", retries)],
-      ["Prompts", "prompt", field("Saved prompt", templates)],
+      ["Prompts", "prompt", prompts.element],
       ["Recording", "record", record, replay],
     ]),
-    actions(microphone(prompt), run),
+    actions(actions(prompts.sensitivityButton, microphone(prompt)), run),
   );
   prompt.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {

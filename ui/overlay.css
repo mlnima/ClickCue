@@ -1,0 +1,254 @@
+html.overlay-surface,
+body.overlay-surface {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  pointer-events: none;
+}
+
+body.overlay-surface {
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.activity-overlay {
+  --overlay-ink: #e9f4f1;
+  --overlay-muted: #a4b9b2;
+  --overlay-line: rgb(198 226 216 / 14%);
+  --overlay-accent: #65dec0;
+
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid rgb(198 226 216 / 26%);
+  border-radius: 15px;
+  color: var(--overlay-ink);
+  background: linear-gradient(145deg, #162822, #0b1512 80%);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 28%);
+  font:
+    12px / 1.4 "Segoe UI Variable Text",
+    "Avenir Next",
+    Cantarell,
+    sans-serif;
+}
+
+.activity-overlay * {
+  box-sizing: border-box;
+}
+
+.overlay-heading,
+.overlay-brand,
+.overlay-footer,
+.overlay-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.overlay-brand {
+  justify-content: flex-start;
+  font-weight: 650;
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+
+.overlay-brand .icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--overlay-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.overlay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--overlay-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.overlay-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.activity-overlay[data-phase="running"] .overlay-badge,
+.activity-overlay[data-phase="complete"] .overlay-badge {
+  color: var(--overlay-accent);
+}
+
+.activity-overlay[data-phase="stopping"] .overlay-badge {
+  color: #f3cb83;
+}
+
+.activity-overlay[data-phase="failed"] .overlay-badge {
+  color: #ffa2a2;
+}
+
+.overlay-status {
+  padding: 13px 0 12px;
+  border-bottom: 1px solid var(--overlay-line);
+}
+
+.activity-overlay .overlay-title {
+  margin: 0 0 4px;
+  color: var(--overlay-ink);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-overlay .overlay-detail {
+  margin: 0;
+  color: var(--overlay-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overlay-section {
+  padding: 11px 0 5px;
+  color: var(--overlay-muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.overlay-count,
+.overlay-actions time {
+  font-variant-numeric: tabular-nums;
+}
+
+.overlay-actions {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.overlay-actions li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  height: 35px;
+  border-bottom: 1px solid var(--overlay-line);
+}
+
+.overlay-actions li:last-child {
+  border: 0;
+}
+
+.overlay-action-mark {
+  color: var(--overlay-accent);
+  font-size: 11px;
+}
+
+.overlay-action-label {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #bdcec8;
+  font-size: 11px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.overlay-actions li:first-child .overlay-action-label {
+  color: var(--overlay-ink);
+  font-weight: 600;
+}
+
+.overlay-actions time {
+  color: var(--overlay-muted);
+  font-size: 9px;
+}
+
+.activity-overlay .overlay-empty {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--overlay-muted);
+  font-size: 11px;
+}
+
+.overlay-footer {
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--overlay-line);
+  color: var(--overlay-muted);
+  font-size: 9px;
+}
+
+.overlay-surface .activity-overlay {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.overlay-surface .overlay-footer {
+  margin-top: auto;
+}
+
+.overlay-stop kbd {
+  padding: 1px 4px;
+  border: 1px solid var(--overlay-line);
+  border-radius: 4px;
+  color: var(--overlay-ink);
+  font: inherit;
+}
+
+.overlay-preview {
+  display: grid;
+  justify-items: center;
+  padding: 24px;
+  border-radius: 12px;
+  background: repeating-linear-gradient(135deg, var(--well) 0 15px, var(--subtle) 15px 16px);
+}
+
+.overlay-preview .activity-overlay {
+  max-width: 344px;
+}
+
+.overlay-opacity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  align-items: center;
+  gap: 16px;
+}
+
+.overlay-opacity input[type="range"] {
+  accent-color: var(--accent);
+  cursor: ew-resize;
+}
+
+.overlay-opacity.is-default input[type="range"]::-webkit-slider-thumb {
+  visibility: hidden;
+}
+
+.overlay-opacity.is-default input[type="range"]::-moz-range-thumb {
+  visibility: hidden;
+}
+
+.activity-overlay [hidden] {
+  display: none;
+}

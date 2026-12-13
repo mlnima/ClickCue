@@ -14,6 +14,7 @@ const paths = {
   click: "m5 3 14 9-7 1-3 7z",
   key: "M3 6h18v12H3z M6 10h1m3 0h1m3 0h1m3 0h1M7 14h10",
   agent: "M5 8h14v11H5z M12 4v4 M8 12h1m6 0h1m-6 4h4",
+  workflow: "M3 3h6v6H3z M15 15h6v6h-6z M6 9v9h9 M9 6h9v9",
   record: "M3 5h18v14H3z M7 9v6l5-3z M15 9h3m-3 5h3",
   settings: "M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11 M9 3v6m5 0v6M7 15v6",
   stop: "M6 6h12v12H6z",
@@ -98,6 +99,7 @@ export const persist = async (settings = ctx.settings) => {
   const options = { ...settings };
   delete options.prompts;
   delete options.layout;
+  delete options.overlay;
   await rpc("save", options);
 };
 export const areaName = (s) => {

@@ -3,7 +3,6 @@ use crate::{
     choices::{self, Choice, Grid},
     decision_history::History,
     jobs::Cancel,
-    key_frames::KeyFrames,
     key_watch::KeyWatch,
     model::Model,
     model_choice::DecisionState,
@@ -11,6 +10,7 @@ use crate::{
     pointer_intent::PointerIntent,
     pointer_target,
     scope::{PixelTarget, Scope},
+    sensitivity::Sensitivity,
     settings::Settings,
     state::Shared,
     storage,
@@ -29,7 +29,14 @@ pub struct Recorded {
     pub ops: Vec<Op>,
 }
 
-pub fn run(state: &Shared, settings: Settings, prompt: String, token: &Cancel) -> Result<()> {
+pub fn run(
+    state: &Shared,
+    settings: Settings,
+    prompt: String,
+    sensitivity: Sensitivity,
+    token: &Cancel,
+) -> Result<()> {
+    sensitivity.validate()?;
     token.dispatch(|| {
         state.trace.lock().begin(&prompt);
         Ok(())
@@ -54,11 +61,11 @@ pub fn run(state: &Shared, settings: Settings, prompt: String, token: &Cancel) -
     let mut session = Session::open(state, &settings, token)?;
     let mut watch = if !pointer_task && matches!(scope, Scope::Window { .. } | Scope::All) {
         let preview = if model.is_native() {
-            Some(session.key_preview(token)?.image)
+            Some(session.key_frame(Grid::default(), token)?.image)
         } else {
             None
         };
-        KeyWatch::plan(&mut model, &prompt, preview.as_deref(), token)?
+        KeyWatch::plan(&mut model, &prompt, preview.as_deref(), &sensitivity, token)?
     } else {
         None
     };
@@ -66,10 +73,6 @@ pub fn run(state: &Shared, settings: Settings, prompt: String, token: &Cancel) -
     if !pointer_task {
         crate::fullscreen_win::prepare(&scope, state, token, true)?;
     }
-    let frames = watch
-        .as_ref()
-        .map(|watch| KeyFrames::open(scope.clone(), watch.grid, session.take_capture()))
-        .transpose()?;
     let mut grid = Grid::default();
     let retries = settings.retries.unwrap_or(crate::settings::DEFAULT_RETRIES);
     let mut history = History::new(retries);
@@ -84,8 +87,8 @@ pub fn run(state: &Shared, settings: Settings, prompt: String, token: &Cancel) -
         token.check()?;
         let mut missed_target = false;
         let selection = (|| {
-            if let Some((watch, frames)) = watch.as_mut().zip(frames.as_ref()) {
-                let obs = frames.next(token)?;
+            if let Some(watch) = watch.as_mut() {
+                let obs = session.key_frame(watch.grid, token)?;
                 let selected = watch.choose(&mut model, &prompt, &obs.image, token)?;
                 return Ok((obs, selected, None));
             }
@@ -137,10 +140,13 @@ pub fn run(state: &Shared, settings: Settings, prompt: String, token: &Cancel) -
                 match pointer_target::locate(
                     &mut session,
                     &mut model,
-                    &prompt,
-                    intent,
                     &frame,
-                    last_fill.as_ref().map(|(_, target)| *target),
+                    pointer_target::Request {
+                        task: &prompt,
+                        intent,
+                        last_fill: last_fill.as_ref().map(|(_, target)| *target),
+                        sensitivity: &sensitivity,
+                    },
                     token,
                 )? {
                     Some(op) => {
@@ -217,6 +223,7 @@ pub fn run(state: &Shared, settings: Settings, prompt: String, token: &Cancel) -
                 );
                 drag_start = None;
                 result = session.act(op, &obs, token)?;
+                state.jobs.record_action(label);
                 history.acted();
                 if matches!(op, Op::ClickPixel { .. }) {
                     last_click = Some(label.clone());
@@ -266,27 +273,4 @@ pub fn run(state: &Shared, settings: Settings, prompt: String, token: &Cancel) -
         }
     }
     unreachable!()
-}
-
-pub fn replay(state: &Shared, s: Settings, token: &Cancel) -> Result<()> {
-    let record: Recorded = storage::load(&state.root.join("decisions.json"))?;
-    ensure!(
-        Some(&record.scope) == s.scope.as_ref(),
-        "Select the original task area to replay"
-    );
-    ensure!(
-        !record.ops.is_empty() && record.ops.len() <= 1000,
-        "Invalid decision recording"
-    );
-    let mut session = Session::open(state, &s, token)?;
-    #[cfg(windows)]
-    crate::fullscreen_win::prepare(&record.scope, state, token, false)?;
-    for op in record.ops {
-        token.check()?;
-        let obs = session.observe(Grid::default(), false, token)?;
-        session.act(&op, &obs, token)?;
-        state.jobs.status.lock().count += 1;
-        crate::scoped_keyboard::delay(token, s.action_delay_ms)?;
-    }
-    Ok(())
 }

@@ -1,0 +1,104 @@
+.wf-dialog {
+  width: min(470px, 92vw);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 22px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.wf-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.wf-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.wf-dialog > .actions {
+  justify-content: end;
+  margin-top: 22px;
+}
+
+.wf-settings {
+  display: grid;
+  gap: 16px;
+}
+
+.wf-settings details > .field {
+  margin-top: 14px;
+}
+
+.wf-palette {
+  display: grid;
+  gap: 12px;
+}
+
+.wf-palette-list {
+  max-height: 48vh;
+  overflow: auto;
+  display: grid;
+  gap: 5px;
+}
+
+.wf-palette-list h3 {
+  margin: 10px 0 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.wf-palette-item {
+  justify-content: start;
+  padding: 10px;
+  text-align: left;
+  background: none;
+  border-color: transparent;
+}
+
+.wf-palette-item > span {
+  display: grid;
+  gap: 3px;
+}
+
+.wf-palette-item strong {
+  font-size: 13px;
+}
+
+.wf-palette-item small {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.workflow-capture {
+  width: min(1100px, 94vw);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--card);
+}
+
+.workflow-canvas {
+  max-height: 65vh;
+  overflow: auto;
+  background: var(--well);
+  margin-block: 12px;
+}
+
+.workflow-canvas canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  cursor: crosshair;
+}

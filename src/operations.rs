@@ -56,7 +56,7 @@ pub enum Op {
     Read,
 }
 
-pub fn desktop(scope: &Scope, expected: Rect, op: &Op, token: &Cancel) -> Result<Option<i64>> {
+pub fn desktop(scope: &Scope, expected: Rect, op: &Op, token: &Cancel) -> Result<()> {
     token.check()?;
     ensure!(
         scope::bounds(scope)? == expected,
@@ -65,8 +65,7 @@ pub fn desktop(scope: &Scope, expected: Rect, op: &Op, token: &Cancel) -> Result
     #[cfg(windows)]
     if let Op::ClickPixel { target, text } = op {
         let point = expected.pixel(target)?;
-        return crate::directed::click_pixel(scope, expected, point, text.as_deref(), token)
-            .map(Some);
+        return crate::directed::click_pixel(scope, expected, point, text.as_deref(), token);
     }
     let place = |p: Point| -> Result<Point> {
         let p = expected.point(p)?;
@@ -77,7 +76,7 @@ pub fn desktop(scope: &Scope, expected: Rect, op: &Op, token: &Cancel) -> Result
         Ok(p)
     };
     if matches!(op, Op::ClickPixel { .. }) || !matches!(scope, Scope::All) {
-        return crate::directed::apply(scope, expected, op, token).map(|()| None);
+        return crate::directed::apply(scope, expected, op, token);
     }
     let mut d = Device::new()?;
     let mut run = |a: Action| d.run(token, &a);
@@ -129,6 +128,5 @@ pub fn desktop(scope: &Scope, expected: Rect, op: &Op, token: &Cancel) -> Result
         Op::Read => Ok(()),
         Op::ClickPixel { .. } => unreachable!(),
         Op::Navigate { .. } | Op::Select { .. } => bail!("This action requires a browser target"),
-    }?;
-    Ok(None)
+    }
 }

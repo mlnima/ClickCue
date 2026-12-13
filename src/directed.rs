@@ -57,7 +57,7 @@ pub fn click_pixel(
     point: Point,
     text: Option<&str>,
     token: &Cancel,
-) -> Result<i64> {
+) -> Result<()> {
     use crate::{
         fullscreen_win::Fullscreen,
         watchdog::{Guard, Held},
@@ -125,19 +125,13 @@ pub fn click_pixel(
         guard.update(control, false)?;
         return Err(error);
     }
-    let released = crate::windows_capture::composition_time();
     target.send_to_client(point, Event::Up, client)?;
     guard.update(control, false)?;
     token.check()?;
-    let mut rendered_after = released?;
-    let mut chars = text.into_iter().flat_map(str::chars).peekable();
-    while let Some(c) = chars.next() {
-        if chars.peek().is_none() {
-            rendered_after = crate::windows_capture::composition_time()?;
-        }
+    for c in text.into_iter().flat_map(str::chars) {
         send(Event::Char(c))?;
     }
-    Ok(rendered_after)
+    Ok(())
 }
 
 pub fn apply(scope: &Scope, area: Rect, op: &Op, token: &Cancel) -> Result<()> {

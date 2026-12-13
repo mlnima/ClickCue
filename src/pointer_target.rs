@@ -8,19 +8,31 @@ use crate::{
     pointer_review::Questions,
     pointer_view::{Area, mark_field},
     scope::PixelTarget,
+    sensitivity::Sensitivity,
 };
 use anyhow::Result;
 use image::DynamicImage;
 
+pub struct Request<'a> {
+    pub task: &'a str,
+    pub intent: &'a PointerIntent,
+    pub last_fill: Option<PixelTarget>,
+    pub sensitivity: &'a Sensitivity,
+}
+
 pub fn locate(
     session: &mut Session,
     model: &mut Model,
-    task: &str,
-    intent: &PointerIntent,
     frame: &PointerFrame,
-    last_fill: Option<PixelTarget>,
+    request: Request<'_>,
     token: &Cancel,
 ) -> Result<Option<Op>> {
+    let Request {
+        task,
+        intent,
+        last_fill,
+        sensitivity,
+    } = request;
     frame.check_pixel_dimensions()?;
     let field = last_fill
         .filter(|target| {
@@ -33,7 +45,7 @@ pub fn locate(
         });
     let marked = field.map(|point| mark_field(&frame.pixels, point));
     let pixels = marked.as_ref().unwrap_or(&frame.pixels);
-    let questions = Questions::new(task, intent, field);
+    let questions = Questions::new(task, intent, field, sensitivity);
     let point = choose_point(model, &questions, intent, pixels, token, |point| {
         if intent.text.is_some() {
             return session.editable_at(&frame.observation, point, token);

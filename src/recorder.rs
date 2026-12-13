@@ -1,75 +1,84 @@
 use crate::{
     input::{Action, Point, Step},
-    state::Shared,
+    jobs::Cancel,
+    model::Process,
+    watchdog::hidden,
 };
-use anyhow::{Result, ensure};
-use parking_lot::Mutex;
+use anyhow::{Context, Result, ensure};
 use rdev::{Button, EventType};
 use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    collections::BTreeMap,
+    io::{BufRead, BufReader, Write},
+    process::{Command, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
     time::Instant,
 };
 
 #[derive(Default)]
 pub struct Recorder {
-    listening: AtomicBool,
     pub focused: AtomicBool,
-    data: Mutex<Option<(Instant, Vec<Step>)>>,
+}
+
+// rdev has no portable unsubscribe. Keep the hook in a worker owned by one recording.
+pub fn listen() -> Result<()> {
+    std::thread::spawn(|| {
+        let _ = std::io::stdin().lock().read_line(&mut String::new());
+        std::process::exit(0);
+    });
+    rdev::listen(|event| {
+        if let Some(action) = translate(event.event_type) {
+            let mut out = std::io::stdout().lock();
+            if serde_json::to_writer(&mut out, &action).is_err()
+                || out.write_all(b"\n").is_err()
+                || out.flush().is_err()
+            {
+                std::process::exit(1);
+            }
+        }
+    })
+    .map_err(|error| anyhow::anyhow!("Recording hook unavailable: {error:?}"))
 }
 
 impl Recorder {
-    pub fn begin(state: &Shared) -> Result<()> {
-        let recorder = &state.recorder;
-        ensure!(recorder.data.lock().is_none(), "Already recording");
-        *recorder.data.lock() = Some((Instant::now(), vec![]));
-        if !recorder.listening.swap(true, Ordering::SeqCst) {
-            let weak = Arc::downgrade(state);
-            let owner = weak.clone();
-            std::thread::spawn(move || {
-                let err = rdev::listen(move |ev| {
-                    let Some(state) = weak.upgrade() else { return };
-                    if let Some(action) = translate(ev.event_type) {
-                        state.recorder.capture(action);
+    pub fn record(&self, token: &Cancel, bindings: &BTreeMap<String, String>) -> Result<Vec<Step>> {
+        token.check()?;
+        let mut worker = Process(
+            hidden(&mut Command::new(std::env::current_exe()?))
+                .arg("--record-input")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()?,
+        );
+        let pipe = worker.0.stdout.take().context("Missing recording pipe")?;
+        let mut steps = Vec::new();
+        let mut last = Instant::now();
+        std::thread::scope(|threads| -> Result<()> {
+            let reader = threads.spawn(|| -> Result<()> {
+                for line in BufReader::new(pipe).lines() {
+                    if token.check().is_err() {
+                        break;
                     }
-                });
-                if let Some(s) = owner.upgrade() {
-                    s.recorder.listening.store(false, Ordering::SeqCst);
-                    if let Err(e) = err {
-                        *s.record_error.lock() = Some(format!("Recording hook unavailable: {e:?}"));
-                        s.jobs.stop();
+                    if self.focused.load(Ordering::Relaxed) || steps.len() >= 20000 {
+                        continue;
                     }
+                    let action: Action = serde_json::from_str(&line?)?;
+                    let delay_ms = last.elapsed().as_millis() as u64;
+                    if matches!(action, Action::Move { .. }) && delay_ms < 12 {
+                        continue;
+                    }
+                    last = Instant::now();
+                    steps.push(Step { delay_ms, action });
                 }
+                Ok(())
             });
-        }
-        Ok(())
-    }
-
-    fn capture(&self, action: Action) {
-        if self.focused.load(Ordering::Relaxed) {
-            return;
-        }
-        let mut data = self.data.lock();
-        let Some((last, steps)) = data.as_mut() else {
-            return;
-        };
-        let delay = last.elapsed().as_millis() as u64;
-        if steps.len() >= 20000 || matches!(action, Action::Move { .. }) && delay < 12 {
-            return;
-        }
-        *last = Instant::now();
-        steps.push(Step {
-            delay_ms: delay,
-            action,
-        });
-    }
-
-    pub fn finish(&self, bindings: &std::collections::BTreeMap<String, String>) -> Vec<Step> {
-        let Some((_, mut steps)) = self.data.lock().take() else {
-            return vec![];
-        };
+            while !reader.is_finished() && token.wait(50).is_ok() {}
+            drop(worker);
+            reader
+                .join()
+                .map_err(|_| anyhow::anyhow!("Recording interrupted"))??;
+            ensure!(token.check().is_err(), "Recording hook unavailable");
+            Ok(())
+        })?;
         // A stop hotkey is captured by the OS hook before the registered shortcut is delivered.
         if let Some(last) = steps.last()
             && let Action::KeyEdge { key, .. } = last.action
@@ -82,7 +91,7 @@ impl Recorder {
                 steps.pop();
             }
         }
-        steps
+        Ok(steps)
     }
 }
 

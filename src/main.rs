@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod activity;
 mod agent;
+mod agent_replay;
 mod agent_session;
 mod browser;
 mod browser_launch;
@@ -11,6 +13,8 @@ mod decision_action;
 mod decision_history;
 mod decision_pipe;
 mod desktop_capture;
+#[cfg(debug_assertions)]
+mod development;
 mod device;
 mod directed;
 mod download;
@@ -21,7 +25,6 @@ mod hotkeys;
 mod input;
 mod input_choices;
 mod jobs;
-mod key_frames;
 mod key_watch;
 mod keyboard;
 mod mcp;
@@ -32,6 +35,11 @@ mod model_questions;
 mod onnx;
 mod onnx_runtime;
 mod operations;
+mod overlay;
+mod overlay_settings;
+mod overlay_window;
+#[cfg(windows)]
+mod overlay_windows;
 mod picker;
 mod pointer_axes;
 mod pointer_intent;
@@ -39,12 +47,14 @@ mod pointer_review;
 mod pointer_target;
 mod pointer_view;
 mod prompt;
+mod prompt_library;
 mod protocol;
 mod recorder;
 mod rpc;
 mod runtime;
 mod scope;
 mod scoped_keyboard;
+mod sensitivity;
 mod settings;
 mod state;
 mod storage;
@@ -56,8 +66,26 @@ mod window_layout;
 mod window_state;
 #[cfg(windows)]
 mod windows_capture;
+mod workflow;
+mod workflow_detector;
+mod workflow_execution;
+mod workflow_export;
+mod workflow_images;
+mod workflow_inputs;
+mod workflow_machine;
+mod workflow_ocr;
+mod workflow_ocr_worker;
+mod workflow_operation;
+mod workflow_preview;
+mod workflow_protocol;
+mod workflow_rpc;
+mod workflow_store;
+mod workflow_transfer;
+mod workflow_types;
+mod workflow_typing;
+mod workflow_validate;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::Value;
 use state::{Shared, State};
 use std::sync::atomic::Ordering;
@@ -81,9 +109,17 @@ fn main() -> Result<()> {
     if mode.as_deref() == Some("--input-watchdog") {
         return watchdog::serve();
     }
-    let root = dirs::data_local_dir()
-        .context("User data folder unavailable")?
-        .join(".ClickCue");
+    if mode.as_deref() == Some("--record-input") {
+        return recorder::listen();
+    }
+    let root = storage::root()?;
+    let context = tauri::generate_context!();
+    #[cfg(debug_assertions)]
+    let (context, root) = {
+        let mut context = context;
+        let root = development::profile(&mut context, root)?;
+        (context, root)
+    };
     if mode.as_deref() == Some("--mcp-stdio") {
         return mcp::stdio(&root);
     }
@@ -101,6 +137,7 @@ fn main() -> Result<()> {
             let config = s.settings.lock().clone();
             app.manage(s.clone());
             window_state::setup(app.handle(), &s)?;
+            overlay::setup(app.handle(), &s);
             match hotkeys::apply(app.handle(), &Default::default(), &config.bindings) {
                 Ok(()) => s.bindings_ready.store(true, Ordering::SeqCst),
                 Err(e) => s.jobs.status.lock().message = format!("Keybindings: {e:#}"),
@@ -113,6 +150,13 @@ fn main() -> Result<()> {
         .on_window_event(|w, e| {
             if let Some(s) = w.try_state::<Shared>() {
                 window_state::event(w, e, &s);
+                if w.label() == "main" && matches!(e, tauri::WindowEvent::Destroyed) {
+                    overlay::close(w.app_handle());
+                }
+                #[cfg(windows)]
+                if w.label() == "overlay" && matches!(e, tauri::WindowEvent::Destroyed) {
+                    overlay_windows::closed();
+                }
                 if w.label() == "main"
                     && let tauri::WindowEvent::Focused(f) = e
                 {
@@ -123,11 +167,12 @@ fn main() -> Result<()> {
                     && let Some(main) = w.get_webview_window("main")
                 {
                     let _ = main.show();
+                    overlay::suspend(w.app_handle(), false);
                 }
             }
         })
         .invoke_handler(tauri::generate_handler![request])
-        .build(tauri::generate_context!())?;
+        .build(context)?;
     app.run(|app, event| {
         if matches!(
             event,
@@ -135,7 +180,7 @@ fn main() -> Result<()> {
         ) && let Some(s) = app.try_state::<Shared>()
         {
             window_state::stop(app);
-            s.jobs.stop();
+            s.stop();
             s.servers.lock().stop();
         }
     });

@@ -96,6 +96,14 @@ impl TaskTrace {
             .collect()
     }
 
+    pub fn pending(&self) -> Option<&str> {
+        if self.completed < self.entries.len() && self.outcome.is_none() {
+            self.entries.last().map(|entry| entry.choice.as_str())
+        } else {
+            None
+        }
+    }
+
     pub fn chat(&self, request: &Value) -> Value {
         let same_run = request["run"].as_u64() == Some(self.run);
         if same_run && request["revision"].as_u64() == Some(self.revision) {

@@ -1,0 +1,50 @@
+.wf-input-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 0 2px;
+  margin-top: 10px;
+  border-top: 1px solid var(--subtle);
+}
+
+.wf-input-bar[hidden] {
+  display: none;
+}
+
+.wf-input-bar .field {
+  width: min(280px, 100%);
+  gap: 5px;
+  font-size: 12px;
+}
+
+.wf-node-body .field {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.wf-node-body input {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  padding: 8px;
+  user-select: text;
+}
+
+.wf-input-editor,
+.wf-typing-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.wf-input-definition {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wf-export-path {
+  overflow-wrap: anywhere;
+}

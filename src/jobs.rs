@@ -3,6 +3,18 @@ use parking_lot::{Condvar, Mutex};
 use serde::Serialize;
 use std::{sync::Arc, time::Duration};
 
+#[derive(Clone, Copy, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    #[default]
+    Idle,
+    Running,
+    Stopping,
+    Complete,
+    Stopped,
+    Failed,
+}
+
 #[derive(Default)]
 pub struct Cancel {
     stopped: Mutex<bool>,
@@ -34,6 +46,7 @@ impl Cancel {
 
 #[derive(Clone, Default, Serialize)]
 pub struct Status {
+    pub phase: Phase,
     pub job: Option<String>,
     pub message: String,
     pub count: u64,
@@ -44,6 +57,7 @@ pub struct Status {
 pub struct Jobs {
     live: Mutex<Option<Arc<Cancel>>>,
     pub status: Mutex<Status>,
+    pub activity: Mutex<crate::activity::Activity>,
 }
 
 impl Jobs {
@@ -54,15 +68,24 @@ impl Jobs {
         *live = Some(token.clone());
         *self.status.lock() = Status {
             job: Some(name.into()),
+            phase: Phase::Running,
             ..Status::default()
         };
         Ok(token)
     }
     pub fn finish(&self, result: Result<()>) {
         let mut live = self.live.lock();
+        let stopped = live.as_ref().is_some_and(|token| token.check().is_err());
         let mut status = self.status.lock();
         status.job = None;
         status.download = None;
+        status.phase = if result.is_ok() {
+            Phase::Complete
+        } else if stopped {
+            Phase::Stopped
+        } else {
+            Phase::Failed
+        };
         status.message = result
             .err()
             .map(|e| format!("{e:#}"))
@@ -72,6 +95,7 @@ impl Jobs {
     pub fn stop(&self) {
         if let Some(token) = self.live.lock().as_ref() {
             token.stop();
+            self.status.lock().phase = Phase::Stopping;
         }
     }
     pub fn stop_agent(&self) {
@@ -82,9 +106,14 @@ impl Jobs {
         );
         if agent && let Some(token) = live.as_ref() {
             token.stop();
+            self.status.lock().phase = Phase::Stopping;
         }
     }
     pub fn busy(&self) -> bool {
         self.live.lock().is_some()
+    }
+
+    pub fn record_action(&self, label: &str) {
+        self.activity.lock().record(label);
     }
 }
