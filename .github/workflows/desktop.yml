@@ -1,7 +1,5 @@
 name: Desktop
 on:
-  push:
-    branches: [main, codex/production-release]
   workflow_dispatch:
     inputs:
       platform:

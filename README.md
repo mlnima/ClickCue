@@ -7,14 +7,14 @@ application and chooses mouse and keyboard actions from the available controls.
 
 ## Download
 
-Download the application for your platform from [GitHub Releases](https://github.com/mlnima/ClickCue/releases/latest).
-See the [changelog](CHANGELOG.md) for new features and upgrade notes.
+Choose your platform below. The new workflow features require version 0.2.0.
+See the [changelog](CHANGELOG.md) for highlights and upgrade notes.
 
-| Platform            | Download                                                                                                 | Requirements                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Windows x64         | [ClickCue.exe](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-windows-x64.exe)     | Windows 10/11 and Microsoft Edge WebView2 Runtime           |
-| Linux x64           | [ClickCue executable](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-linux-x86_64) | Ubuntu 24.04 or compatible distribution, X11, WebKitGTK 4.1 |
-| macOS Apple silicon | [ClickCue.app ZIP](https://github.com/mlnima/ClickCue/releases/latest/download/ClickCue-macos-arm64.zip) | macOS 14 or newer                                           |
+| Platform            | Download                                                                                                       | Requirements                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Windows x64         | [ClickCue 0.2.0 EXE](https://github.com/mlnima/ClickCue/releases/download/v0.2.0/ClickCue-windows-x64.exe)     | Windows 10/11 and Microsoft Edge WebView2 Runtime           |
+| Linux x64           | [ClickCue 0.1.0 executable](https://github.com/mlnima/ClickCue/releases/download/v0.1.0/ClickCue-linux-x86_64) | Ubuntu 24.04 or compatible distribution, X11, WebKitGTK 4.1 |
+| macOS Apple silicon | [ClickCue 0.1.0 ZIP](https://github.com/mlnima/ClickCue/releases/download/v0.1.0/ClickCue-macos-arm64.zip)     | macOS 14 or newer                                           |
 
 The downloads contain the runnable application, not the development workspace. Models are
 downloaded separately when needed. Rust, Node.js, and Python are not required to run ClickCue.
